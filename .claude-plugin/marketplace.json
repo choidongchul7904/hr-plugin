@@ -1,0 +1,14 @@
+{
+  "name": "hr-team",
+  "owner": {
+    "name": "AI challengers 1기"
+  },
+  "plugins": [
+    {
+      "name": "hr-plugin",
+      "source": "./",
+      "description": "HR 퇴사 위험 예측 + 대시보드 스킬 묶음",
+      "version": "0.3.0"
+    }
+  ]
+}

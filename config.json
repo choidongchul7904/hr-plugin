@@ -1,0 +1,14 @@
+{
+  "tiers": [
+    0.1,
+    0.2
+  ],
+  "window": 3,
+  "min_leavers": 50,
+  "small_dept": 5,
+  "blank_grade": "unclassified",
+  "tie_rule": true,
+  "leak_check": true,
+  "points": "learned",
+  "salt": "change-me-every-year"
+}

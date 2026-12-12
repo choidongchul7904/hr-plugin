@@ -1,0 +1,12 @@
+# 인사 데이터와 실행 결과는 올리지 않는다
+runs/
+*.xlsx
+익명키_매핑*.csv
+evals/cases/
+.hr-audit/
+__pycache__/
+week3/runs/
+week3/runs_v0/
+# 3주차 키트 정답·채점기 (공개 저장소에 올리지 않음)
+week3/grader/
+week3/solutions/

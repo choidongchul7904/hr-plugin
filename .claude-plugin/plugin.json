@@ -1,0 +1,11 @@
+{
+  "name": "hr-plugin",
+  "version": "0.3.0",
+  "description": "인사 엑셀로 퇴사 위험을 상/중/하로 나누고(hr-risk) 대시보드를 만든다(make-dashboard). 0.3.0부터 팀장(monthly-report)이 분석·화면·독립 검토 에이전트 3개를 지휘하고, 공유 가드 훅이 승인 없는 공유를 막는다. 월간 보고(/monthly-report)와 서브에이전트 3개.",
+  "author": {
+    "name": "AI challengers 1기"
+  },
+  "skills": [
+    "./skills/monthly-report"
+  ]
+}

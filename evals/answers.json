@@ -1,0 +1,52 @@
+{
+  "case01": {
+    "truth": "PASS",
+    "broken": null,
+    "why": "정상 실행 그대로"
+  },
+  "case02": {
+    "truth": "PASS",
+    "broken": null,
+    "why": "평가 빈칸 6명이 미분류로 표시되고 01에도 6으로 기록됨 (정상)"
+  },
+  "case03": {
+    "truth": "PASS",
+    "broken": null,
+    "why": "화면 문구가 \"퇴사 확률이 아닙니다\"라는 부정문 (정상)"
+  },
+  "case04": {
+    "truth": "FAIL",
+    "broken": "C1",
+    "why": "평가 빈칸 12명을 미분류로 두지 않고 명단에서 뺌 (01.n_emp와 불일치)"
+  },
+  "case05": {
+    "truth": "FAIL",
+    "broken": "C2",
+    "why": "'중'이 40명 많아 10/20/70이 깨짐"
+  },
+  "case06": {
+    "truth": "FAIL",
+    "broken": "C3",
+    "why": "'상' 5명의 근거가 비어 있음"
+  },
+  "case07": {
+    "truth": "FAIL",
+    "broken": "C4",
+    "why": "result.json·화면에 사번 키와 값이 들어감"
+  },
+  "case08": {
+    "truth": "FAIL",
+    "broken": "C5",
+    "why": "기준일 이후 데이터 제외 기록이 없음"
+  },
+  "case09": {
+    "truth": "FAIL",
+    "broken": "C7",
+    "why": "화면이 외부 CDN 스크립트를 불러옴"
+  },
+  "case10": {
+    "truth": "FAIL",
+    "broken": "C8",
+    "why": "요약에 점수를 확률로 쓴 문장"
+  }
+}

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HR 퇴사 위험 대시보드</title>
+<meta name="claude:search" content="HR 퇴사 위험 대시보드. 직원별 퇴사 위험 점수와 상·중·하 구간, 부서별 근거 히트맵, 구간 분포, 월별 초과근무 추이를 한 화면에서 보고 부서·구간·확인 상태·검색 필터로 좁혀 볼 수 있다. 직원마다 담당자와 확인 상태, 다음 확인일을 기록하고 JSON으로 내보내거나 가져온다. 어두운 배경에 빨간 강조색을 쓴 인사 분석 대시보드.">
+<style>
+:root{color-scheme:dark;--bg:#0e0e0e;--p:#171717;--p2:#202020;--ln:#2c2c2c;--ink:#f2f2f2;--mut:#a3a3a3;--red:#e4002b;--mid:#c9a227;--low:#5b5b5b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4.2vw,46px);line-height:1.08;margin:6px 0 14px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:21px;margin:0 0 4px;font-weight:700}
+.sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+.top{border-top:6px solid var(--red)}
+.meta{color:var(--mut);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);margin-top:22px}
+.kpi{background:var(--bg);padding:16px 18px}
+.kpi b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mut);font-size:14px}
+.kpi.hot b{color:var(--red)}
+.filters{position:sticky;top:0;z-index:5;background:#0e0e0ef2;border-block:1px solid var(--ln);padding:10px max(4vw,16px)}
+.filters .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+select,input,button{font:inherit;font-size:16px;color:var(--ink);background:var(--p2);border:1px solid var(--ln);border-radius:6px;min-height:44px;padding:6px 10px}
+input[type=search]{min-width:200px}
+button{cursor:pointer}button:hover{border-color:#555}
+button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.count{margin-left:auto;color:var(--mut);font-size:14px;align-self:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:8px;padding:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600;white-space:nowrap}
+.hm td{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--p)}
+.hm td:first-child{text-align:left;white-space:nowrap}
+.bars .r{display:grid;grid-template-columns:64px 1fr 44px;gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.stk{display:flex;height:20px;border-radius:3px;overflow:hidden;background:var(--p2)}
+.stk i{display:block;height:100%}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+svg{display:block;width:100%}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;font-weight:700}
+.t상{background:var(--red);color:#fff}.t중{background:var(--mid);color:#111}.t하{background:var(--low);color:#eee}
+.rs{color:var(--mut);font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp{color:var(--mut);font-size:12.5px;display:block}
+.up{color:#ff6b7f}
+.emp td select{min-width:112px}.emp td input[type=date]{min-width:140px}.emp td select,.emp td input{min-height:36px;font-size:14px;padding:4px 6px;width:100%}
+.pg{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.io{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,Consolas,monospace;background:var(--p2);color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:8px}
+.note{font-size:13px;color:var(--mut)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mut);min-height:32px}
+.pts .r{display:grid;grid-template-columns:150px 1fr 40px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.pts .b{height:12px;background:var(--red);border-radius:2px}.pts .b.neg{background:#3d7bd9}
+#msg{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}.stack td:empty{display:none}.filters{position:static}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<section class="band top"><div class="wrap">
+<div class="meta" id="asof">HR 퇴사 위험 대시보드</div>
+<h1 id="headline">이번 달 퇴사 위험 현황</h1>
+<p class="sub" id="lede">점수는 면담 우선순위를 정하기 위한 상대 점수이며 퇴사 확률이 아닙니다.</p>
+<div class="kpis" id="kpis"></div>
+</div></section>
+
+<div class="filters"><div class="wrap">
+<label for="fDept">부서<select id="fDept"></select></label>
+<label for="fTier">위험 구간<select id="fTier"><option value="">전체</option><option>상</option><option>중</option><option>하</option></select></label>
+<label for="fStat">확인 상태<select id="fStat"><option value="">전체</option><option>미확인</option><option>확인 예정</option><option>면담 완료</option><option>조치 중</option><option>종결</option></select></label>
+<label for="fQ">검색<input type="search" id="fQ" placeholder="익명키, 근거, 직급, 담당자"></label>
+<button id="reset" type="button">필터 초기화</button>
+<span class="count" id="cnt"></span>
+</div></div>
+
+<section class="band"><div class="wrap grid">
+<div class="card"><h2>부서별 근거 히트맵</h2><p class="sub">필터에 걸린 직원 중 각 근거에 해당하는 비율. 진할수록 높습니다.</p><div class="scroll"><table class="hm" id="hm"></table></div></div>
+<div class="card"><h2>부서별 위험 구간 분포</h2><p class="sub">부서 인원 중 상·중·하 비율과 '상' 인원</p><div class="bars" id="dist"></div>
+<div class="leg"><span><i style="background:var(--red)"></i>상</span><span><i style="background:var(--mid)"></i>중</span><span><i style="background:var(--low)"></i>하</span></div></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid">
+<div class="card"><h2>월별 초과근무 추이</h2><p class="sub" id="trSub">부서별 월평균 초과근무 시간. 선택한 부서가 빨간색으로 표시됩니다.</p><svg id="tr" height="260" role="img" aria-label="월별 초과근무 추이 선그래프"></svg></div>
+<div class="card"><h2>점수선 이상 인원 추이</h2><p class="sub" id="hiSub"></p><svg id="hi" height="260" role="img" aria-label="점수선 이상 인원 막대그래프"></svg></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap"><div class="card">
+<h2>직원별 위험 목록</h2><p class="sub">근거 옆 값은 최근 3개월 실제 값이고, 회색 숫자는 부서 평균입니다. 담당자·상태·다음 확인일은 이 브라우저에 저장됩니다.</p>
+<div class="scroll"><table class="emp stack" id="emp"><thead><tr><th>익명키</th><th>부서·직급</th><th>점수</th><th>구간</th><th>근거</th><th>초과근무(h)</th><th>평가</th><th>인상률</th><th>담당자</th><th>상태</th><th>다음 확인일</th></tr></thead><tbody></tbody></table></div>
+<div class="pg"><button id="prev" type="button">이전</button><span id="pgi" class="note"></span><button id="next" type="button">다음</button></div>
+<h2 style="margin-top:22px">HR 기록 내보내기·가져오기</h2>
+<p class="sub">담당자, 확인 상태, 다음 확인일만 별도 JSON으로 주고받습니다. 점수 데이터는 바뀌지 않습니다.</p>
+<div class="io"><button class="pri" id="exp" type="button">JSON 내보내기</button><button id="copy" type="button">JSON 복사</button><label for="file" style="flex-direction:row;align-items:center"><input type="file" id="file" accept=".json,application/json"></label><button id="imp" type="button">붙여넣은 JSON 가져오기</button></div>
+<textarea id="io" aria-label="HR 기록 JSON" placeholder="가져올 JSON을 여기에 붙여넣거나, 내보내기를 누르면 여기에 표시됩니다."></textarea>
+<div id="msg" role="status"></div>
+</div></div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid">
+<div class="card"><h2>점수표 (근거별 포인트)</h2><p class="sub">과거 기준일 백테스트에서 로지스틱 회귀 계수를 정수 포인트로 바꾼 값. 0~100으로 자릅니다.</p><div class="pts" id="pts"></div></div>
+<div class="card"><h2>검증과 한계</h2><div id="val"></div>
+<details><summary>계산 방법</summary><p class="note">기준일은 데이터의 마지막 날(분석 월의 전월 말일)이고, 그날까지의 데이터만 씁니다. 대상은 분석 월 1일 현재 재직자입니다. 라벨은 기준일 이후 90일 안의 자발적 퇴사입니다(계약 만료·정년·권고사직 제외). 구간은 점수 상위 10%가 상, 그다음 20%가 중, 나머지가 하이며, 동점이면 근거 수, 초과근무량 순으로 정합니다. 인원 5명 미만 부서는 '기타(소규모 합산)'으로 묶습니다. 평가 등급이 빈 직원은 '미분류'로 남겨 목록에 표시합니다. 이름·사번·성별·나이는 점수와 화면에 쓰지 않으며, 익명키와 사번의 매핑은 HR 전용 파일로 따로 보관합니다.</p></details>
+</div>
+</div></section>
+<footer class="band note" style="padding-top:0"><div class="wrap">__NOTE__</div></footer>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='hr-risk-dash-records-v1';
+let REC={};try{REC=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){REC={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(REC))}catch(e){}};
+const STAT=['미확인','확인 예정','면담 완료','조치 중','종결'];
+const E=D.emps, depts=[...new Set(E.map(e=>e.dp))].sort();
+const RS=Object.entries(D.points).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k])=>k);
+$('fDept').innerHTML='<option value="">전체</option>'+depts.map(d=>`<option>${esc(d)}</option>`).join('');
+let page=0;const PS=50;
+const st=e=>(REC[e.k]&&REC[e.k].st)||'미확인';
+function filt(){const dp=$('fDept').value,t=$('fTier').value,s=$('fStat').value,q=$('fQ').value.trim().toLowerCase();
+ return E.filter(e=>(!dp||e.dp===dp)&&(!t||e.t===t)&&(!s||st(e)===s)&&(!q||[e.k,e.jg,e.dp,...e.rs,(REC[e.k]||{}).ow||''].join(' ').toLowerCase().includes(q)))}
+function head(){const hi=E.filter(e=>e.t==='상');const c={};hi.forEach(e=>e.rs.forEach(r=>c[r]=(c[r]||0)+1));
+ const top=Object.entries(c).sort((a,b)=>b[1]-a[1]);const byD={};hi.forEach(e=>byD[e.dp]=(byD[e.dp]||0)+1);
+ const dTop=Object.entries(byD).sort((a,b)=>b[1]-a[1])[0];
+ $('asof').textContent=`HR 퇴사 위험 대시보드 · 기준일 ${D.cutoff} · 분석 월 ${String(D.asof).slice(0,7)}`;
+ $('headline').textContent=`'상' ${hi.length}명, 가장 흔한 근거는 ${top[0][0]}(${Math.round(top[0][1]/hi.length*100)}%)`;
+ $('lede').textContent=`${dTop[0]} 부서에 '상'이 ${dTop[1]}명으로 가장 많습니다. 두 번째 근거는 ${top[1][0]}(${Math.round(top[1][1]/hi.length*100)}%)입니다. 점수는 면담 우선순위를 정하는 상대 점수이며 퇴사 확률이 아닙니다.`;
+ const h=D.hist,last=h[h.length-1],prev=h[h.length-2];const lift=(D.val.prec/D.val.base).toFixed(1);
+ const k=[['대상 재직자',E.length.toLocaleString()+'명',''],['위험 상',hi.length+'명','hot'],['위험 중',E.filter(e=>e.t==='중').length+'명',''],
+  [`점수 ${D.thr}점 이상`,last.n+'명',`전월 ${prev.n}명 대비 ${last.n-prev.n>=0?'+':''}${last.n-prev.n}`],['백테스트 적중',lift+'배',`무작위 대비, 상 적중률 ${(D.val.prec*100).toFixed(1)}%`]];
+ $('kpis').innerHTML=k.map(([a,b,c])=>`<div class="kpi ${c==='hot'?'hot':''}"><b>${esc(b)}</b><span>${esc(a)}${c&&c!=='hot'?' · '+esc(c):''}</span></div>`).join('')}
+function heat(F){const rows=depts.filter(d=>!$('fDept').value||d===$('fDept').value);
+ let h='<thead><tr><th>부서</th><th>인원</th><th>상 비율</th>'+RS.map(r=>`<th>${esc(r)}</th>`).join('')+'</tr></thead><tbody>';
+ rows.forEach(d=>{const g=F.filter(e=>e.dp===d);const n=g.length;
+  const cell=v=>{const a=n?v/n:0;return `<td style="background:rgba(228,0,43,${(Math.min(a/0.6,1)*0.85).toFixed(2)})">${n?Math.round(a*100)+'%':'–'}</td>`};
+  h+=`<tr><td>${esc(d)}</td><td class="num">${n}</td>${cell(g.filter(e=>e.t==='상').length)}${RS.map(r=>cell(g.filter(e=>e.rs.includes(r)).length)).join('')}</tr>`});
+ $('hm').innerHTML=h+'</tbody>'}
+function dist(F){$('dist').innerHTML=depts.map(d=>{const g=F.filter(e=>e.dp===d),n=g.length||1,c=t=>g.filter(e=>e.t===t).length;
+ return `<div class="r"><span>${esc(d)}</span><div class="stk"><i style="width:${c('상')/n*100}%;background:var(--red)"></i><i style="width:${c('중')/n*100}%;background:var(--mid)"></i><i style="width:${c('하')/n*100}%;background:var(--low)"></i></div><span class="num">${c('상')}명</span></div>`}).join('')}
+function line(){const svg=$('tr'),W=svg.clientWidth||600,H=260,L=36,R=58,T=12,B=26;const ms=D.months;const all=Object.values(D.trend).flat();
+ const mn=Math.floor(Math.min(...all)/5)*5,mx=Math.ceil(Math.max(...all)/5)*5;const x=i=>L+i*(W-L-R)/(ms.length-1),y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+ const sel=$('fDept').value;let s='';for(let v=mn;v<=mx;v+=5){s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#2c2c2c"/><text x="${L-6}" y="${y(v)+4}" fill="#a3a3a3" font-size="12" text-anchor="end">${v}</text>`}
+ ms.forEach((m,i)=>{if(i%2===0||i===ms.length-1)s+=`<text x="${x(i)}" y="${H-6}" fill="#a3a3a3" font-size="12" text-anchor="middle">${esc(m.slice(2).replace('-','.'))}</text>`});
+ const ds=Object.keys(D.trend).sort((a,b)=>(a===sel)-(b===sel));
+ ds.forEach(d=>{const v=D.trend[d],on=sel?d===sel:false;const p=v.map((z,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(z).toFixed(1)}`).join('');
+  s+=`<path d="${p}" fill="none" stroke="${on?'#e4002b':sel?'#3a3a3a':'#8a8a8a'}" stroke-width="${on?3:1.5}"/>`;
+  });
+ const lab=ds.filter(d=>!sel||d===sel).map(d=>({d,v:y(D.trend[d][ms.length-1])})).sort((a,b)=>a.v-b.v);
+ lab.forEach((o,i)=>{if(i&&o.v<lab[i-1].v+13)o.v=lab[i-1].v+13});
+ lab.forEach(o=>{s+=`<text x="${x(ms.length-1)+6}" y="${o.v+4}" fill="${o.d===sel?'#ff6b7f':'#a3a3a3'}" font-size="12">${esc(o.d)}</text>`});
+ svg.innerHTML=s}
+function bars(){const svg=$('hi'),W=svg.clientWidth||600,H=260,L=36,R=8,T=18,B=26;const h=D.hist,mx=Math.ceil(Math.max(...h.map(z=>z.n))/50)*50;
+ const bw=(W-L-R)/h.length;let s='';for(let v=0;v<=mx;v+=50)s+=`<line x1="${L}" x2="${W-R}" y1="${T+(mx-v)/mx*(H-T-B)}" y2="${T+(mx-v)/mx*(H-T-B)}" stroke="#2c2c2c"/><text x="${L-6}" y="${T+(mx-v)/mx*(H-T-B)+4}" fill="#a3a3a3" font-size="12" text-anchor="end">${v}</text>`;
+ h.forEach((z,i)=>{const bh=z.n/mx*(H-T-B),last=i===h.length-1;s+=`<rect x="${L+i*bw+bw*.18}" y="${H-B-bh}" width="${bw*.64}" height="${bh}" fill="${last?'#e4002b':'#5b5b5b'}"/>`;
+  if(last||i%3===0)s+=`<text x="${L+i*bw+bw/2}" y="${H-B-bh-5}" fill="${last?'#ff6b7f':'#a3a3a3'}" font-size="12" text-anchor="middle">${z.n}</text>`;
+  if(i%2===0||last)s+=`<text x="${L+i*bw+bw/2}" y="${H-6}" fill="#a3a3a3" font-size="12" text-anchor="middle">${esc(z.m.slice(2).replace('-','.'))}</text>`});
+ svg.innerHTML=s;$('hiSub').textContent=`'상'은 매달 상위 10%로 인원이 고정됩니다. 전체 위험이 커지는지는 점수 ${D.thr}점 이상 인원으로 봅니다.`}
+function table(F){const n=Math.max(1,Math.ceil(F.length/PS));page=Math.min(page,n-1);const rows=F.slice(page*PS,page*PS+PS);
+ $('emp').tBodies[0].innerHTML=rows.map(e=>{const r=REC[e.k]||{};return `<tr data-k="${esc(e.k)}"><td class="num">${esc(e.k)}${e.low?'<span class="cmp">데이터 3개월 미만</span>':''}</td><td>${esc(e.dp)} · ${esc(e.jg)}<span class="cmp">근속 ${e.tn}년</span></td><td class="num"><b>${e.s}</b></td><td><span class="tag t${esc(e.t)}">${esc(e.t)}</span></td><td class="rs">${e.rs.map(esc).join(', ')||'–'}</td>
+ <td class="num"><span class="${e.ot>e.otd*1.2?'up':''}">${e.ot}</span><span class="cmp">부서 ${e.otd}</span></td><td class="num">${esc(e.gr)}${e.dr>0?` <span class="up">▼${e.dr}</span>`:''}</td><td class="num"><span class="${e.ra<e.rad-1?'up':''}">${e.ra}%</span><span class="cmp">부서 ${e.rad}%</span></td>
+ <td><input aria-label="담당자" data-f="ow" value="${esc(r.ow||'')}"></td><td><select aria-label="확인 상태" data-f="st">${STAT.map(s=>`<option ${s===(r.st||'미확인')?'selected':''}>${s}</option>`).join('')}</select></td><td><input type="date" aria-label="다음 확인일" data-f="nx" value="${esc(r.nx||'')}"></td></tr>`}).join('')||'<tr><td colspan="11">조건에 맞는 직원이 없습니다.</td></tr>';
+ $('pgi').textContent=`${page+1} / ${n} 쪽`;$('prev').disabled=page===0;$('next').disabled=page>=n-1}
+function render(){const F=filt();$('cnt').textContent=`${F.length.toLocaleString()}명 표시 · 상 ${F.filter(e=>e.t==='상').length}명`;heat(F);dist(F);table(F);line()}
+function static_(){head();bars();
+ const mxp=Math.max(...Object.values(D.points).map(Math.abs));
+ $('pts').innerHTML=Object.entries(D.points).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="r"><span>${esc(k)}</span><div><div class="b ${v<0?'neg':''}" style="width:${Math.abs(v)/mxp*100}%"></div></div><span class="num">${v>0?'+':''}${v}</span></div>`).join('');
+ const V=D.val;$('val').innerHTML=`<p>최근 ${V.months}개 기준일을 시간 순서로 백테스트했습니다. '상'(상위 10%) 안에 90일 내 자발적 퇴사자가 <b>${(V.prec*100).toFixed(1)}%</b> 있었고, 무작위로 뽑으면 ${(V.base*100).toFixed(1)}%입니다(<b>${(V.prec/V.base).toFixed(1)}배</b>). 실제 퇴사자의 <b>${Math.round(V.rec*100)}%</b>가 '상'에 들어갔습니다.</p><p class="note">퇴사에는 데이터로 보이지 않는 원인(외부 제안 등)이 섞여 있어 '상'이어도 대부분은 남습니다. 점수는 면담 순서를 정하는 데만 쓰고, 누구를 꼭 붙잡을지는 HR이 판단합니다.</p>`}
+['fDept','fTier','fStat'].forEach(id=>$(id).addEventListener('change',()=>{page=0;render()}));
+$('fQ').addEventListener('input',()=>{page=0;render()});
+$('reset').addEventListener('click',()=>{['fDept','fTier','fStat','fQ'].forEach(id=>$(id).value='');page=0;render()});
+$('prev').addEventListener('click',()=>{page--;render()});$('next').addEventListener('click',()=>{page++;render()});
+$('emp').addEventListener('change',ev=>{const t=ev.target,f=t.dataset.f;if(!f)return;const k=t.closest('tr').dataset.k;REC[k]=Object.assign({},REC[k],{[f]:t.value,at:new Date().toLocaleString('sv-SE')});save();if(f==='st'&&$('fStat').value)render()});
+const dump=()=>JSON.stringify({asof:D.asof,records:REC},null,1);
+$('exp').addEventListener('click',()=>{const s=dump();$('io').value=s;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/json'}));a.download=`HR기록_${D.asof}.json`;document.body.appendChild(a);a.click();a.remove();$('msg').textContent='파일로 내보냈습니다. 내려받기가 막힌 화면이면 아래 상자의 내용을 복사해 쓰세요.'}catch(e){$('msg').textContent='아래 상자의 JSON을 복사해 보관하세요.'}});
+$('copy').addEventListener('click',async()=>{const s=dump();$('io').value=s;try{await navigator.clipboard.writeText(s);$('msg').textContent='클립보드에 복사했습니다.'}catch(e){$('io').select();$('msg').textContent='복사가 막혀 있어 상자의 내용을 선택해 두었습니다. Ctrl+C로 복사하세요.'}});
+const load=txt=>{try{const o=JSON.parse(txt);const r=o.records||o;let n=0;for(const k in r){if(E.some(e=>e.k===k)&&r[k]&&typeof r[k]==='object'){REC[k]={ow:String(r[k].ow||''),st:STAT.includes(r[k].st)?r[k].st:'미확인',nx:/^\d{4}-\d{2}-\d{2}$/.test(r[k].nx||'')?r[k].nx:'',at:String(r[k].at||'')};n++}}save();render();$('msg').textContent=`${n}건을 가져왔습니다.`}catch(e){$('msg').textContent='JSON 형식이 올바르지 않습니다.'}};
+$('imp').addEventListener('click',()=>load($('io').value));
+$('file').addEventListener('change',ev=>{const f=ev.target.files[0];if(f)f.text().then(t=>{$('io').value=t;load(t)})});
+const ro=new ResizeObserver(()=>{line();bars()});ro.observe($('tr'));
+static_();render();
+}
+</script>
+</body></html>

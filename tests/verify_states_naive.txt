@@ -1,0 +1,16 @@
+초안(naive): 실행 순서 62개 전수 · REPORT 30 · HALT 32 · 위반 60
+| # | 실행 순서 | 끝 | 위반 |
+|---|---|---|---|
+| 1 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:PASS | REPORT | I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음) |
+| 2 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/analyst → ANALYZE:ok → REVIEW:PASS | REPORT | I4 낡은 화면을 검사·검토, I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 3 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/analyst → ANALYZE:ok → REVIEW:FAIL/analyst | HALT | I4 낡은 화면을 검사·검토, I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 4 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/analyst → ANALYZE:ok → REVIEW:FAIL/builder | HALT | I4 낡은 화면을 검사·검토, I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 5 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/analyst → ANALYZE:ok → REVIEW:invalid | REPORT | I2 최신 기계 검사·검토가 둘 다 PASS가 아닌데 보고, I4 낡은 화면을 검사·검토, I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 6 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/analyst → ANALYZE:err | HALT | I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 7 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/builder → BUILD:ok → REVIEW:PASS | REPORT | I2 최신 기계 검사·검토가 둘 다 PASS가 아닌데 보고, I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 8 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/builder → BUILD:ok → REVIEW:FAIL/analyst | HALT | I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 9 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/builder → BUILD:ok → REVIEW:FAIL/builder | HALT | I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 10 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/builder → BUILD:ok → REVIEW:invalid | REPORT | I2 최신 기계 검사·검토가 둘 다 PASS가 아닌데 보고, I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 11 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:FAIL/builder → BUILD:err | HALT | I6 판정 불일치인데 진행, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음), I9 기계 검사 fix_to가 아닌 담당에게 재시도 |
+| 12 | ANALYZE:ok → BUILD:ok → CHECK:PASS → REVIEW:invalid | REPORT | I2 최신 기계 검사·검토가 둘 다 PASS가 아닌데 보고, I7 검토보다 기계 검사가 먼저(검토자가 결과를 볼 수 있음) |
+... 외 48개
